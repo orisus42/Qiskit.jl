@@ -4,25 +4,22 @@ on:
   push:
     branches: [ci-format-diagnostic]
 jobs:
-  format:
-    name: Format diagnostic
+  dispatch:
+    name: Dispatch unchanged CI on feature branch
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       actions: write
       contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: julia-actions/setup-julia@v3
-        with:
-          version: '1.13.5'
-      - uses: julia-actions/cache@v3
-      - name: Run the exact JuliaFormatter version
-        shell: julia --color=yes {0}
+      - name: Verify target and run original CI
         run: |
-          using Pkg
-          Pkg.add(PackageSpec(name="JuliaFormatter", version="2.15.0"))
-          import JuliaFormatter
-          JuliaFormatter.format(["."])
-      - name: Print formatter diff
-        run: git diff --no-color -- test/test_observable.jl
+          test "$(gh api repos/$GH_REPO/git/ref/heads/sparse-term-querying --jq '.object.sha')" = "243ebe1e2388ef060a0f3f15d08be49ca4fddefb"
+          gh workflow run CI.yml --ref sparse-term-querying
+      - name: Cancel superseded runs on our temporary branch
+        run: |
+          gh run cancel 52372935150 || true
+          gh run cancel 52372925477 || true
