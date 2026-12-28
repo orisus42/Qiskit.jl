@@ -11,12 +11,18 @@ jobs:
     permissions:
       actions: write
       contents: read
-      pull-requests: write
     steps:
-      - uses: julia-actions/julia-format@v4
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
         with:
-          version: '2'
-      - name: Show exact formatter changes
-        if: always()
+          version: '1.13.5'
+      - uses: julia-actions/cache@v3
+      - name: Run the exact JuliaFormatter version
+        shell: julia --color=yes {0}
         run: |
-          git diff -- test/test_observable.jl
+          using Pkg
+          Pkg.add(PackageSpec(name="JuliaFormatter", version="2.15.0"))
+          import JuliaFormatter
+          JuliaFormatter.format(["."])
+      - name: Print formatter diff
+        run: git diff --no-color -- test/test_observable.jl
